@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الباقة الشاملة في التحكم والأتمتة الصناعية - ILTC</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; }
+        
+        :root {
+            --primary: #0f172a;
+            --secondary: #1e293b;
+            --accent: #10b981;
+            --accent-hover: #059669;
+            --bg-dark: #020617;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --slate-border: #334155;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            font-family: 'Tajawal', sans-serif;
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        /* حاوية العرض التقديمي الرئيسي */
+        #presentation-wrapper {
+            position: relative;
+            width: 1280px;
+            height: 720px;
+            background-color: var(--primary);
+            border-radius: 12px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--slate-border);
+        }
+
+        /* هيدر خارجي ثابت لضمان عدم اختفاء أو وميض اللوجو */
+        .global-presentation-header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 95px;
+            padding: 20px 80px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--slate-border);
+            z-index: 100;
+            background-color: var(--primary);
+        }
+
+        .global-header-title {
+            font-family: 'Cairo', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .global-header-title i {
+            color: var(--accent);
+        }
+
+        .executive-logo {
+            height: 60px;
+            width: auto;
+            object-fit: contain;
+            border-radius: 4px;
+        }
+
+        /* نظام التبديل للشرائح */
+        .slides-viewport {
+            flex-grow: 1;
+            position: relative;
+            width: 100%;
+            height: 100%;
+            margin-top: 95px; /* للتعويض عن ارتفاع الهيدر الثابت */
+        }
+
+        .slide-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: calc(100% - 48px); /* للتعويض عن الفوتر */
+            padding: 40px 80px;
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.4s ease;
+            z-index: 1;
+        }
+
+        .slide-container.active {
+            opacity: 1;
+            visibility: visible;
+            z-index: 2;
+        }
+
+        /* الفوتر الموحد للشرائح */
+        .slide-footer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 48px;
+            background-color: var(--bg-dark);
+            border-top: 1px solid var(--slate-border);
+            padding: 0 80px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .slide-footer p {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin: 0;
+        }
+
+        /* شريط التحكم السفلي بالتنقل */
+        .nav-controls {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .nav-btn {
+            background: var(--secondary);
+            border: 1px solid var(--slate-border);
+            color: var(--text-main);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .nav-btn:hover {
+            background-color: var(--accent);
+            border-color: var(--accent);
+            color: var(--primary);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .slide-indicator {
+            font-size: 14px;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        /* شريط تقدم العرض الفعلي */
+        .progress-bar-container {
+            position: absolute;
+            bottom: 48px;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background-color: #111827;
+            z-index: 10;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background-color: var(--accent);
+            transition: width 0.3s ease;
+        }
+
+        /* تنسيقات المحتوى الداخلي للشرائح */
+        .content-area {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            width: 100%;
+        }
+
+        h1 { font-family: 'Cairo', sans-serif; font-size: 40px; color: var(--text-main); margin: 0; font-weight: 700; }
+        h3 { font-family: 'Cairo', sans-serif; font-size: 21px; color: var(--accent); margin: 0 0 15px 0; }
+        
+        p, li, td, th { font-size: 17px; color: #cbd5e1; line-height: 1.6; }
+        ul { margin: 0; padding-right: 25px; width: 100%; }
+        li { margin-bottom: 8px; }
+
+        .tech-accent { color: var(--accent); font-weight: 700; }
+        .bold-lead { font-weight: 700; color: var(--text-main); }
+
+        /* قوالب التصميم المرنة */
+        .split-layout {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 40px;
+            width: 100%;
+            align-items: center;
+        }
+
+        .grid-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            width: 100%;
+        }
+
+        .grid-two-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            width: 100%;
+        }
+
+        .consulting-card {
+            background: #111827;
+            border: 1px solid var(--slate-border);
+            padding: 24px;
+            border-radius: 8px;
+            border-top: 4px solid var(--accent);
+            height: 100%;
+        }
+
+        .consulting-card h3 {
+            font-size: 19px;
+            font-weight: 700;
+            color: var(--text-main);
+            border-bottom: 1px solid var(--slate-border);
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+
+        .software-tag-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .software-tag {
+            background-color: var(--secondary);
+            color: var(--text-main);
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 700;
+            border: 1px solid var(--slate-border);
+        }
+
+        .software-tag.simulation {
+            background-color: rgba(16, 185, 129, 0.1);
+            color: var(--accent);
+            border: 1px dashed var(--accent);
+        }
+
+        /* الجداول الرسمية المظلمة */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        .data-table th {
+            background-color: #111827;
+            color: var(--accent);
+            padding: 12px 14px;
+            text-align: right;
+            font-size: 15px;
+            font-family: 'Cairo', sans-serif;
+            border-bottom: 2px solid var(--slate-border);
+        }
+        .data-table td {
+            padding: 11px 14px;
+            border-bottom: 1px solid var(--slate-border);
+            font-size: 15px;
+        }
+
+        /* الهيكل المالي المبرز */
+        .pricing-panel {
+            background: #111827;
+            color: var(--text-main);
+            padding: 25px;
+            border-radius: 8px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            height: 100%;
+            border: 1px solid var(--slate-border);
+        }
+        .price-large { font-size: 40px; color: var(--accent); font-family: 'Cairo', sans-serif; font-weight: 900; margin: 12px 0; }
+        .promo-code-box { background: var(--bg-dark); border: 1px dashed var(--accent); padding: 10px; border-radius: 6px; font-weight: 700; color: var(--accent); font-size: 18px; letter-spacing: 1px; }
+
+        /* شريحة الغلاف */
+        .cover-slide {
+            background: linear-gradient(135deg, #0f172a 0%, #020617 100%);
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding-top: 0;
+        }
+        .cover-slide h1 { color: #ffffff; font-size: 46px; margin-bottom: 20px; font-family: 'Cairo', sans-serif; font-weight: 900; }
+        .cover-slide p { color: var(--text-muted); font-size: 20px; max-width: 800px; margin: 0 auto; }
+        .cover-slide .badge { background: var(--accent); color: #020617; padding: 6px 16px; border-radius: 20px; font-weight: 700; font-size: 15px; margin-bottom: 25px; display: inline-block; }
+
+        /* السير الذاتية المهنية */
+        .profile-box {
+            display: flex;
+            background: #111827;
+            border: 1px solid var(--slate-border);
+            padding: 14px 20px;
+            border-radius: 8px;
+            gap: 20px;
+            align-items: center;
+            border-right: 4px solid var(--accent);
+        }
+        .profile-box img { width: 75px; height: 75px; border-radius: 50%; border: 2px solid var(--accent); object-fit: cover; }
+
+        /* أزرار للتواصل المباشر والروابط */
+        .direct-link-btn {
+            background: linear-gradient(135deg, var(--accent) 0%, #059669 100%);
+            color: #020617;
+            padding: 12px 24px;
+            border-radius: 6px;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 15px;
+            text-decoration: none;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+        }
+
+        .direct-link-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(16, 185, 129, 0.3);
+            color: #020617;
+        }
+
+        .direct-link-btn.btn-secondary {
+            background: var(--secondary);
+            color: var(--text-main);
+            border: 1px solid var(--slate-border);
+            box-shadow: none;
+        }
+        
+        .direct-link-btn.btn-secondary:hover {
+            background: #334155;
+            color: var(--text-main);
+        }
+    </style>
+</head>
+<body>
+
+<!-- حاوية العرض التقديمي الرئيسي -->
+<div id="presentation-wrapper">
+    
+    <!-- هيدر خارجي ثابت لتجنب وميض واختفاء الشعار -->
+    <div class="global-presentation-header">
+        <div class="global-header-title">
+            <i class="fas fa-microchip"></i>
+            <span>باقة التحكم الصناعي والأتمتة الشاملة (ILTC)</span>
+        </div>
+        <img src="421354267_405303108738216_2402110566622129788_n.jpg" class="executive-logo" alt="ILTC Logo" onerror="this.src='https://lh3.googleusercontent.com/d/1S6W9ySnfS3K_yE_iC2S76-v_kCEn8T5o';">
+    </div>
+
+    <!-- المساحة الحركية للشرائح -->
+    <div class="slides-viewport" id="slidesViewport">
+
+        <!-- شريحة 1: الغلاف والافتتاحية الرسمية -->
+        <div class="slide-container cover-slide active" id="slide-1">
+            <div class="content-area" style="align-items: center; text-align: center;">
+                <div class="badge">برنامج تطوير الكوادر الهندسية والفنية المعتمد</div>
+                <h1 style="color: #ffffff;">باقة التحكم الصناعي والأتمتة الشاملة</h1>
+                <div style="width: 100px; height: 4px; background: var(--accent); margin: 20px auto;"></div>
+                <p style="font-size: 20px; max-width: 850px; color: var(--text-muted);">الدليل الفني والمهني المتكامل لتأهيل المهندسين والفنيين من التأسيس الكلاسيكي إلى غرف التحكم الإشرافي الرقمي وهندسة الأجهزة الدقيقة.</p>
+                <p style="font-size: 16px; color: var(--text-muted); margin-top: 40px; font-weight: 500;">إعداد وتطوير: <span style="color: var(--accent); font-weight: 700;">أ. محمود إسماعيل</span> | استشاري تدريب هندسي وتقني</p>
+            </div>
+        </div>
+
+        <!-- شريحة 2: القيمة الاستراتيجية للبرنامج -->
+        <div class="slide-container" id="slide-2">
+            <div class="content-area">
+                <div class="grid-cards">
+                    <div class="consulting-card">
+                        <h3>شمولية الهرم الصناعي</h3>
+                        <p>تغطية كافة مستويات هرم الأتمتة والتحكم المعتمد، مما يمنح المتدرب كفاءة عالية لربط الأجهزة الميدانية بالأنظمة البرمجية العليا.</p>
+                    </div>
+                    <div class="consulting-card">
+                        <h3>كفاءة التصميم والتشغيل</h3>
+                        <p>تطوير القدرة على رسم وهيكلة وقراءة المخططات الهندسية المعيارية وبرمجة المعالجات بأعلى معايير الدقة الميدانية.</p>
+                    </div>
+                    <div class="consulting-card">
+                        <h3>تقليص فترات التوقف</h3>
+                        <p>التركيز على مهارات الفحص واستكشاف الأعطال (Troubleshooting) لتمكين الكوادر من معالجة المشكلات التشغيلية بفعالية.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- شريحة 3: المسميات الوظيفية المؤهلة -->
+        <div class="slide-container" id="slide-3">
+            <div class="content-area">
+                <div class="split-layout" style="grid-template-columns: 1.1fr 0.9fr;">
+                    <div>
+                        <p style="font-size: 19px; margin-bottom: 25px;" class="bold-lead">يؤهل هذا البرنامج المتكامل الخريجين لشغل أرقى الوظائف التقنية القيادية في كبرى المصانع والمنشآت بمجلس التعاون الخليجي:</p>
+                        <ul style="font-size: 18px;">
+                            <li><span class="tech-accent">مهندس أتمتة وتحكم صناعي</span> (Automation & Control Engineer)</li>
+                            <li><span class="tech-accent">مهندس أجهزة دقيقة وقياس</span> (Instrumentation & Control Engineer)</li>
+                            <li><span class="tech-accent">مبرمج ومدمج أنظمة SCADA</span> (SCADA Systems Integrator)</li>
+                            <li><span class="tech-accent">أخصائي تشغيل وصيانة أنظمة DCS</span> (DCS Process Specialist)</li>
+                            <li><span class="tech-accent">مهندس تصميم لوحات كهربائية وتأسيس</span> (MCC Design Engineer)</li>
+                        </ul>
+                    </div>
+                    <div class="consulting-card" style="background-color: var(--secondary); border-top-color: var(--accent);">
+                        <h3>عائد الاستثمار التشغيلي (ROI)</h3>
+                        <p style="font-size: 15px;">إن دمج هذه التخصصات في مهندس واحد يقلل من تكلفة الاعتماد على أطراف خارجية لتنفيذ تعديلات طفيفة على الأكواد، ويسرّع زمن الاستجابة للأعطال الطارئة في خطوط الإنتاج مما يضمن استمرارية تشغيلية تامة للمصانع والمنشآت النفطية والمائية.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- شريحة 4: المحور الأول - كلاسيك كنترول والتصميم الكهربائي -->
+        <div class="slide-container" id="slide-4">
+            <div class="content-area">
+                <div class="split-layout">
+                    <div>
+                        <h3>التأسيس الهندسي لدوائر القوى والتحكم</h3>
+                        <ul>
+                            <li><span class="bold-lead">التصميم والرسومات المنهجية:</span> استخدام برنامجي <span class="tech-accent">AutoCAD Electrical</span> و <span class="tech-accent">EPLAN P8</span> لإنشاء مخططات التحكم والقدرة وتوزيع المكونات باحترافية وتوليد التقارير.</li>
+                            <li><span class="bold-lead">المحاكاة الهندسية:</span> توظيف برنامج <span class="tech-accent">Automation Studio</span> لاختبار المنطق الكهربائي قبل التنفيذ الفعلي في اللوحات.</li>
+                            <li><span class="bold-lead">المعدات والتطبيق:</span> دراسة القواطع والكونتاكتورات والتايمرات والمرحلات، وتصميم وبناء لوحات التحكم ومراكز التحكم بالمحركات <span class="tech-accent">(MCC)</span> واستكشاف الأعطال الفنية.</li>
+                        </ul>
+                    </div>
+                    <div class="consulting-card" style="border-top-color: var(--accent);">
+                        <h3>الأدوات والبرمجيات المستخدمة:</h3>
+                        <div class="software-tag-container">
+                            <span class="software-tag">AutoCAD Electrical</span>
+                            <span class="software-tag">EPLAN P8</span>
+                            <span class="software-tag">Automation Studio</span>
+                        </div>
+                        <p style="font-size: 14px; margin-top: 20px; color: var(--text-muted);"><i class="fas fa-clock"></i> الساعات المعتمدة: <span style="font-weight:700; color:white;">28 ساعة تدريبية</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- شريحة 5: المحور الثاني - الأجهزة الدقيقة (Instrumentation) -->
+        <div class="slide-container" id="slide-5">
+            <div class="content-area">
+                <div class="split-layout">
+                    <div>
+                        <h3>قياس ومعايرة المتغيرات الصناعية الأساسية</h3>
+                        <ul>
+                            <li><span class="bold-lead">مخططات العمليات الهندسية:</span> قراءة ورسم مخططات الأنابيب والأجهزة <span class="tech-accent">P&ID</span> وتصميم الـ Loop Diagrams بدقة عالية.</li>
+                            <li><span class="bold-lead">أجهزة الاستشعار والمرسلات:</span> دراسة تفصيلية لآليات قياس (الضغط، الحرارة، المستوى، والتدفق) ومعايرة أجهزة الإرسال الذكية باستخدام أجهزة <span class="tech-accent">HART communicator</span>.</li>
+                            <li><span class="bold-lead">التحليل والنمذجة:</span> تطبيق أدوات محاكاة <span class="tech-accent">MATLAB</span> لدراسة وتحليل استجابة الحساسات للعمليات التشغيلية وتشخيص مشاكل المعايرة.</li>
+                        </ul>
+                    </div>
+                    <div class="consulting-card" style="border-top-color: var(--accent);">
+                        <h3>الأدوات والبرمجيات المستخدمة:</h3>
+                        <div class="software-tag-container">
+                            <span class="software-tag">AutoCAD P&ID</span>
+                            <span class="software-tag">EPLAN PPE</span>
+                            <span class="software-tag">MATLAB (Simulink)</span>
+                        </div>
+                        <p style="font-size: 14px; margin-top: 20px; color: var(--text-muted);"><i class="fas fa-clock"></i> الساعات المعتمدة: <span style="font-weight:700; color:white;">30 ساعة تدريبية</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- شريحة 6: المحور الثالث - برمجة PLC عائلة Siemens -->
+        <div class="slide-container" id="slide-6">
+            <div class="content-area">
+                <div class="split-layout">
+                    <div>
+                        <h3>برمجة وهيكلة معالجات Siemens S7 الفيدرالية</h3>
+                        <ul>
+                            <li><span class="bold-lead">العائلات والمكونات الصلبة:</span> دراسة الهاردوير لمعالجات <span class="tech-accent">S7-1200 / S7-1500 / S7-300 / S7-400</span>، ووحدات التغذية، والـ CPU ومنافذ الإدخال والإخراج التماثلية والرقمية.</li>
+                            <li><span class="bold-lead">البيئة البرمجية القياسية:</span> التطبيق العملي الكامل على منصة <span class="tech-accent">TIA Portal (V14 - V19)</span> و <span class="tech-accent">Simatic Manager</span>.</li>
+                            <li><span class="bold-lead">منهجية البرمجة المعتمدة:</span> البرمجة الاحترافية المتقدمة وفق لغات معايير <span class="tech-accent">IEC 61131-3</span> (المخطط السلمي والكتل الوظيفية).</li>
+                        </ul>
+                    </div>
+                    <div class="consulting-card" style="border-top-color: var(--accent);">
+                        <h3>الأدوات والمنصات الهندسية:</h3>
+                        <div class="software-tag-container">
+                            <span class="software-tag">Siemens TIA Portal</span>
+                            <span class="software-tag">Simatic Manager</span>
+                        </div>
+                        <p style="font-size: 14px; margin-top: 20px; color: var(--text-muted);"><i class="fas fa-clock"></i> إجمالي دورات الـ PLC كاملة: <span style="font-weight:700; color:white;">60 ساعة مدرسة</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- شريحة 7: المحور الرابع - برمجة PLC عائلة Rockwell -->
+        <div class="slide-container" id="slide-7">
+            <div class="content-area">
+                <div class="split-layout">
+                    <div>
+                        <h3>دراسة معايير Allen-Bradley الأمريكية المتقدمة</h3>
+                        <ul>
+                            <li><span class="bold-lead">عائلات المعالجات الصناعية:</span> دراسة ومحاكاة أنظمة <span class="tech-accent">ControlLogix</span> و <span class="tech-accent">CompactLogix</span> عالية الاعتمادية لقطاعات البترول والمياه الثقيلة.</li>
+                            <li><span class="bold-lead">بيئة برمجة Studio 5000:</span> إنشاء وبناء المشاريع وهيكلة المتغيرات والـ Tags البرمجية بدقة ومحاكاة الإشارات.</li>
+                            <li><span class="bold-lead">لغات البرمجة والبروتوكولات:</span> إتقان البرمجة بلغة النصوص المهيكلة <span class="tech-accent">Structured Text (ST)</span>، وتهيئة موديولات الاتصال بشبكات الإيثرنت الصناعي.</li>
+                        </ul>
+                    </div>
+                    <div class="consulting-card" style="border-top-color: #ef4444; background-color: #111827;">
+                        <h3 style="color:#f87171;"><i class="fas fa-industry"></i> تكنولوجيا ألين برادلي الأمريكية</h3>
+                        <p style="font-size: 14px; color:#cbd5e1;">تعتبر منصات ألين برادلي الهندسية هي المكون المعياري في منشآت النفط والغاز التابعة لشركة <strong style="color:white;">آرامكو السعودية</strong> ومحطات الضخ الكبرى ومؤسسات الطاقة بالخليج.</p>
+                        <div class="software-tag-container" style="margin-top:20px;">
+                            <span class="software-tag">Rockwell Studio 5000</span>
+                            <span class="software-tag">ControlLogix PLC</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- شريحة 8: المحور الخامس - التوائم الرقمية والمحاكاة -->
+        <div class="slide-container" id="slide-8">
+            <div class="content-area">
+                <div class="split-layout">
+                    <div>
+                        <h3>ربط الأكواد البرمجية بالبيئة الافتراضية التفاعلية</h3>
+                        <ul>
+                            <li><span class="bold-lead">نظام المحاكاة ثلاثي الأبعاد:</span> دمج برنامج <span class="tech-accent">Factory I/O</span> لربط كود الـ PLC بمصانع وخطوط إنتاج افتراضية مجسدة فيزيائياً وميكانيكياً لمحاكاة حية للحركة.</li>
+                            <li><span class="bold-lead">نظام محاكاة الهاردوير PLCSIM:</span> فحص واختبار تتابع الأكواد والإنترلوك والإنذارات البرمجية بشكل آمن دون الحاجة للأجهزة المادية المعقدة.</li>
+                            <li><span class="bold-lead">تطوير الكفاءة الميدانية:</span> كسر حاجز الرهبة الفنية وتدريب المهندسين على حل المشكلات والـ Troubleshooting البرمجي في بيئة اختبار متكاملة.</li>
+                        </ul>
+                    </div>
+                    <div class="consulting-card" style="border-top-color: var(--accent);">
+                        <h3>أنظمة المحاكاة والتوائم المتضمنة:</h3>
+                        <div class="software-tag-container">
+                            <span class="software-tag simulation">Factory I/O</span>
+                            <span class="software-tag simulation">PLCSIM</span>
+                            <span class="software-tag simulation">Automation Studio</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- شريحة 9: المحور السادس - أنظمة التحكم الموزع (DCS) -->
+        <div class="slide-container" id="slide-9">
+            <div class="content-area">
+                <div class="split-layout">
+                    <div>
+                        <h3>أتمتة العمليات الصناعية المعقدة والمستمرة</h3>
+                        <ul>
+                            <li><span class="bold-lead">أنظمة التحكم الموزعة الكبرى:</span> دراسة بنية وهاردوير معالجات <span class="tech-accent">Yokogawa Centum VP</span> والعملاق الألماني <span class="tech-accent">Siemens PCS7</span> لضمان استمرارية تشغيلية.</li>
+                            <li><span class="bold-lead">توزيع البنية التحتية والشبكات:</span> فهم هيكلية المحطة الهندسية (ES) ومحطة التشغيل (OS) ووحدات الـ FCS والربط بينها عبر كروت الإشارة المتطورة.</li>
+                            <li><span class="bold-lead">برمجة الـ CFC المتقدمة:</span> إتقان بناء مخططات كتل الوظائف المستمرة <span class="tech-accent">(Continuous Function Chart)</span> وصياغة حلقات الـ PID وتكاملها.</li>
+                        </ul>
+                    </div>
+                    <div class="consulting-card" style="border-top-color: var(--accent);">
+                        <h3>حزم الـ DCS المعيارية المشمولة:</h3>
+                        <div class="software-tag-container">
+                            <span class="software-tag">Siemens PCS7</span>
+                            <span class="software-tag">Yokogawa Centum VP</span>
+                            <span class="software-tag">Honeywell Experion PKS</span>
+                            <span class="software-tag">GE Mark VIe Controls</span>
+                        </div>
+                        <p style="font-size: 14px; margin-top: 15px; color: var(--text-muted);"><i class="fas fa-clock"></i> الساعات المعتمدة: <span style="font-weight:700; color:white;">30 ساعة تدريبية</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- شريحة 10: المحور السابع - أنظمة الإسكادا (SCADA) -->
+        <div class="slide-container" id="slide-10">
+            <div class="content-area">
+                <div class="split-layout">
+                    <div>
+                        <h3>جمع وتحليل البيانات والربط المركزي للمنشآت</h3>
+                        <ul>
+                            <li><span class="bold-lead">تصميم واجهات الـ HMI والرقابة:</span> بناء الشاشات الرسومية للمصانع ومحطات الطاقة، وإعداد قنوات التنبيه وإدارة التنبيهات والإنذارات الفورية.</li>
+                            <li><span class="bold-lead">بروتوكولات الاتصال الصناعي والربط:</span> تبادل البيانات الحية وتكامل الإشارات بين مختلف الأنظمة باستخدام بروتوكولات <span class="tech-accent">Modbus / Profibus / Profinet</span> وخوادم الـ <span class="tech-accent">OPC Server</span>.</li>
+                            <li><span class="bold-lead">أرشفة البيانات والتقارير:</span> تسجيل البيانات التاريخية وعرض اتجاهات الأداء وإصدار التقارير الإحصائية وتأمين صلاحيات إدارة المستخدمين.</li>
+                        </ul>
+                    </div>
+                    <div class="consulting-card" style="border-top-color: var(--accent);">
+                        <h3>حزم ومكونات برمجيات الإسكادا:</h3>
+                        <div class="software-tag-container">
+                            <span class="software-tag">Siemens WinCC Advanced</span>
+                            <span class="software-tag">Wonderware / AVEVA InTouch</span>
+                            <span class="software-tag">Kepware OPC Server</span>
+                        </div>
+                        <p style="font-size: 14px; margin-top: 15px; color: var(--text-muted);"><i class="fas fa-clock"></i> الساعات المعتمدة: <span style="font-weight:700; color:white;">40 ساعة تدريبية</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- شريحة 11: الكادر التدريبي والاستشاري الدولي -->
+        <div class="slide-container" id="slide-11">
+            <div class="content-area">
+                <div class="grid-cards" style="grid-template-columns: 1fr; gap: 12px; margin-top: -10px;">
+                    <div class="profile-box">
+                        <img src="https://placehold.co/85x85/0f172a/ffffff?text=Ahmed" alt="Eng Ahmed">
+                        <div>
+                            <p style="margin:0; font-weight:700; color:white; font-size: 16px;">م. أحمد محرم أبو زيد</p>
+                            <p style="margin:0; font-size:13px; color:var(--text-muted);">مدير إدارة صيانة الأتمتة والأنظمة الكهربائية والدوائية بخبرة ممتدة لـ 18 عاماً (شركة VACSERA). مهندس معتمد لإجراء اختبارات FAT الدولية في مصانع اللقاحات الكبرى بالهند.</p>
+                        </div>
+                    </div>
+                    <div class="profile-box">
+                        <img src="https://placehold.co/85x85/0f172a/ffffff?text=Fathy" alt="Eng Mohamed Fathy">
+                        <div>
+                            <p style="margin:0; font-weight:700; color:white; font-size: 16px;">م. محمد فتحي محمد</p>
+                            <p style="margin:0; font-size:13px; color:var(--text-muted);">مدير إدارة أجهزة القياس والتحكم بمحطة كهرباء خليج السويس البخارية. مستشار تقني معتمد ومحاضر دولي لشركة ADNOC الإماراتية ونقابة المهندسين المصرية وقطاعات النفط والغاز.</p>
+                        </div>
+                    </div>
+                    <div class="profile-box">
+                        <img src="https://placehold.co/85x85/0f172a/ffffff?text=Mohamed" alt="Eng Elbardiny">
+                        <div>
+                            <p style="margin:0; font-weight:700; color:white; font-size: 16px;">م. محمد أحمد البرديني</p>
+                            <p style="margin:0; font-size:13px; color:var(--text-muted);">مهندس أتمتة ومطور برمجيات التحكم الصناعي وإدارة المشاريع بخبرة 15 عاماً. صمم وأشرف على مشاريع كبرى بمصانع آرامكو السعودية، المؤسسة العامة لتحلية المياه المالحة (SWCC)، وهنكل.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- شريحة 12: الاعتمادات والشهادات المعتمدة حكومياً -->
+        <div class="slide-container" id="slide-12">
+            <div class="content-area">
+                <div class="split-layout">
+                    <div>
+                        <p style="font-size: 19px; margin-bottom: 20px;">يمنح البرنامج التدريبي شهادات تطويرية بنمط التدريب الحضوري المعتمد والموثق من الهيئة الحكومية الرسمية المنظمة في المملكة العربية السعودية:</p>
+                        <p style="font-weight: 800; color: var(--accent); font-size: 26px; margin: 15px 0;">المؤسسة العامة للتدريب التقني والمهني (TVTC)</p>
+                        <ul>
+                            <li>شهادة رسمية مستقلة لكل دورة من دورات الباقة الخمس (بإجمالي 5 شهادات).</li>
+                            <li>نموذج اعتماد يدعم بشكل مباشر ترقياتك الوظيفية وسجلك المهني في منصات التوظيف بالقطاعين الحكومي والخاص بالخليج.</li>
+                        </ul>
+                    </div>
+                    <div style="text-align: center; background-color: #111827; border: 1px solid var(--slate-border); border-radius: 8px; padding: 25px; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                        <i class="fas fa-stamp" style="font-size: 80px; color: var(--accent); margin-bottom: 15px;"></i>
+                        <p style="font-size: 15px; font-weight: 700; color: white;">شهادة حضور معتمدة وموثقة</p>
+                        <p style="font-size: 12px; color: var(--text-muted); margin: 0;">بنمط التدريب الحضوري الموثق برقم رخصة للتدريب الأهلي في المملكة.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- شريحة 13: المقارنة المالية والختام وعروض الأسعار للشركات -->
+        <div class="slide-container" id="slide-13">
+            <div class="content-area">
+                <div class="split-layout" style="grid-template-columns: 1.15fr 0.85fr; gap: 30px;">
+                    <div class="data-table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>الدورة التدريبية الفردية</th>
+                                    <th>الكلفة الفردية</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>Classic Control & Drawing Systems (28h)</td><td>900 SAR</td></tr>
+                                <tr><td>Industrial Instrumentation Control (30h)</td><td>900 SAR</td></tr>
+                                <tr><td>PLC Systems Basic & Advanced (60h)</td><td>1500 SAR</td></tr>
+                                <tr><td>Distributed Control Systems DCS (30h)</td><td>1000 SAR</td></tr>
+                                <tr><td>Supervisory Control SCADA & HMI (40h)</td><td>1000 SAR</td></tr>
+                                <tr style="background: rgba(239, 68, 68, 0.05); font-weight:700;"><td style="color:#f87171;">إجمالي التكلفة الإعتيادية في حال التجزئة</td><td style="color:#f87171;">5300 SAR</td></tr>
+                            </tbody>
+                        </table>
+                        
+                        <!-- زر للتسجيل المباشر والتحقق -->
+                        <div style="margin-top: 15px; padding: 15px; background-color: #111827; border: 1px solid var(--slate-border); border-radius: 6px; display: flex; align-items: center; justify-content: space-between;">
+                            <div>
+                                <p style="font-size: 13px; font-weight: 700; margin: 0 0 5px 0; color: white;"><i class="fas fa-check-circle"></i> التحقق من الاعتماد والتسجيل الرسمي</p>
+                                <p style="font-size: 11px; margin: 0; color: var(--text-muted);">اضغط لتصفح رابط الباقة والتسجيل مباشرة عبر الموقع الرسمي للمركز.</p>
+                            </div>
+                            <a href="https://iltc.edu.sa/ar/courses/industry-automation-package/" target="_blank" class="direct-link-btn btn-secondary" style="padding: 8px 16px; font-size: 13px;"><i class="fas fa-globe"></i> الموقع الرسمي</a>
+                        </div>
+                    </div>
+                    
+                    <div class="pricing-panel">
+                        <p style="text-decoration: line-through; color: #94a3b8; font-size:15px; margin:0;">كلفة الباقة الاعتيادية: 3999 ريال</p>
+                        <p style="margin: 5px 0; font-size:13px; color:var(--accent); font-weight:700;">استثمار الباقة الحصري الكامل شامل الرخص والشهادات المعتمدة من TVTC:</p>
+                        <div class="price-large">2499 SAR</div>
+                        
+                        <p style="font-size:14px; margin: 0 0 10px 0;">لتفعيل الخصم الاستشاري المباشر يرجى تقديم الكود الإداري:</p>
+                        <div class="promo-code-box">ma1500</div>
+                        
+                        <div style="margin-top: 20px; text-align: right; border-top: 1px solid var(--slate-border); padding-top: 15px;">
+                            <p style="font-size:13px; margin:0; color:var(--text-muted);"><i class="fas fa-headset"></i> للتعميد الإداري الفوري والتسجيل المباشر:</p>
+                            <a href="https://wa.me/966591593766?text=مرحباً%20أستاذ%20محمود،%20أود%20الاستفسار%20عن%20الباقة%20الشاملة%20في%20التحكم%20الصناعي" class="direct-link-btn" style="width: 100%; margin-top: 10px;"><i class="fab fa-whatsapp"></i> تواصل عبر الواتساب</a>
+                            <p style="font-size:11px; color:var(--text-muted); margin-top: 10px; text-align: center;">مستشار المبيعات والتدريب: أ. محمود إسماعيل</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- شريط تقدم العرض -->
+    <div class="progress-bar-container">
+        <div class="progress-bar-fill" id="progressBarFill"></div>
+    </div>
+
+    <!-- الفوتر الموحد مع شريط التنقل السفلي -->
+    <div class="slide-footer">
+        <p>مركز التعليم المتكامل للتدريب ILTC - جميع الحقوق محفوظة 2026</p>
+        <div class="nav-controls">
+            <button class="nav-btn" id="prevBtn" disabled><i class="fas fa-chevron-right"></i></button>
+            <span class="slide-indicator" id="slideIndicator">1 / 13</span>
+            <button class="nav-btn" id="nextBtn"><i class="fas fa-chevron-left"></i></button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- إعدادات نظام عرض الشرائح التفاعلي (Interactive Slideshow) ---
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.slide-container');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const slideIndicator = document.getElementById('slideIndicator');
+    const progressBarFill = document.getElementById('progressBarFill');
+
+    function updateSlideshow() {
+        slides.forEach((slide, index) => {
+            if (index === currentSlide) {
+                slide.classList.add('active');
+            } else {
+                slide.classList.remove('active');
+            }
+        });
+
+        // تحديث المؤشر الإحصائي
+        slideIndicator.textContent = `${currentSlide + 1} / ${slides.length}`;
+        
+        // تحديث شريط تقدم العرض الفعلي
+        const progressPercentage = ((currentSlide + 1) / slides.length) * 100;
+        progressBarFill.style.width = `${progressPercentage}%`;
+
+        // تفعيل أو تعطيل أزرار التحكم
+        prevBtn.disabled = currentSlide === 0;
+        nextBtn.disabled = currentSlide === slides.length - 1;
+    }
+
+    prevBtn.addEventListener('click', () => {
+        if (currentSlide > 0) {
+            currentSlide--;
+            updateSlideshow();
+        }
+    });
+
+    nextBtn.addEventListener('click', () => {
+        if (currentSlide < slides.length - 1) {
+            currentSlide++;
+            updateSlideshow();
+        }
+    });
+
+    // دعم التنقل بلوحة المفاتيح
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') { // التالي في الـ RTL
+            if (currentSlide < slides.length - 1) {
+                currentSlide++;
+                updateSlideshow();
+            }
+        } else if (e.key === 'ArrowRight') { // السابق في الـ RTL
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlideshow();
+            }
+        }
+    });
+
+    // دعم السحب باللمس للهواتف الذكية والأجهزة اللوحية
+    let touchstartX = 0;
+    let touchendX = 0;
+    
+    const viewport = document.getElementById('slidesViewport');
+    viewport.addEventListener('touchstart', e => {
+        touchstartX = e.changedTouches[0].screenX;
+    });
+
+    viewport.addEventListener('touchend', e => {
+        touchendX = e.changedTouches[0].screenX;
+        handleGesture();
+    });
+
+    function handleGesture() {
+        if (touchendX < touchstartX - 50) { // سحب ليسار الشاشة -> التالي
+            if (currentSlide < slides.length - 1) {
+                currentSlide++;
+                updateSlideshow();
+            }
+        }
+        if (touchendX > touchstartX + 50) { // سحب ليمين الشاشة -> السابق
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlideshow();
+            }
+        }
+    }
+
+    // تهيئة العرض التقديمي في البداية
+    updateSlideshow();
+</script>
+
+</body>
+</html>
